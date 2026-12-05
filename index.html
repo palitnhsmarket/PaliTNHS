@@ -781,7 +781,7 @@ function refreshCloudTabBadges(){
  t.innerHTML=tabs.map(function(x){
   var count=x[0]==='inbox'?unread():x[0]==='admin'?adminCount():0;
   var badge=count?'<span class="dot">'+count+'</span>':'';
-  return '<button class="tb '+(view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+badge+'</button>';
+   return '<button class="tb '+(view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+(count?'<span class="dot">'+count+'</span>':'')+'</button>';
  }).join('');
 }
 async function syncCloudNotifications(){
@@ -1530,66 +1530,77 @@ button:active,.item:active{transform:scale(.985)}
 })();
 </script>
 
-
 <script>
-// PaliTNHS badge refresh fix: keep user and admin badges in sync with current data.
+// Fix admin badge: count only items requiring admin action.
 (function(){
- function safeCount(fn){try{return Math.max(0,Number(fn())||0)}catch(e){return 0}}
- function setBadge(button,count,className){
-  if(!button)return;
-  var badge=button.querySelector('.'+className);
-  if(count>0){if(!badge){badge=document.createElement('span');badge.className=className;button.appendChild(badge)}badge.textContent=String(count)}
-  else if(badge)badge.remove();
- }
- window.paliRefreshAllBadges=function(){
-  if(!window.me||!window.db)return;
-  // Top navigation badges for both student and admin.
-  if(typeof window.refreshCloudTabBadges==='function')window.refreshCloudTabBadges();
-  // Student inbox section badges.
-  var inboxNav=document.querySelector('#app .pali-inbox-tabs');
-  if(inboxNav){
-   var buttons=Array.from(inboxNav.querySelectorAll('button'));
-   var counts=[
-    safeCount(function(){return db.notes.filter(function(n){return n.to===me.u&&!n.read}).length}),
-    safeCount(function(){return db.reqs.filter(function(q){return q.seller===me.u&&q.st==='pending'}).length}),
-    safeCount(function(){return db.reqs.filter(function(q){return q.buyer===me.u&&(q.st==='pending'||q.st==='accepted')}).length}),
-    0
-   ];
-   buttons.forEach(function(b,i){setBadge(b,counts[i]||0,'pali-admin-badge')});
+  function countAdminActions(){
+    if(!window.me || me.role!=='admin' || !window.db) return 0;
+    var accounts=Array.isArray(window.pendingUsers)?pendingUsers.length:0;
+    var listings=Array.isArray(db.items)?db.items.filter(function(x){return x.st==='pending';}).length:0;
+    var reports=Array.isArray(db.reports)?db.reports.filter(function(x){return x.st==='open';}).length:0;
+    var transactions=Array.isArray(db.reqs)?db.reqs.filter(function(x){return (x.st==='pending'||x.st==='accepted')&&!x.adminSeen;}).length:0;
+    return accounts+listings+reports+transactions;
   }
-  // Admin dashboard badges, including Overview and each actionable tab.
-  var adminNav=document.querySelector('#app .pali-admin-tabs:not(.pali-inbox-tabs)');
-  if(adminNav&&me.role==='admin'){
-   Array.from(adminNav.querySelectorAll('button')).forEach(function(b){
-    var label=b.textContent.replace(/\\d+/g,'').trim().toLowerCase();var count=0;
-    if(label.indexOf('overview')===0)count=safeCount(function(){return window.adminCount?window.adminCount():0});
-    else if(label.indexOf('accounts')===0)count=safeCount(function(){return (window.pendingUsers||[]).length});
-    else if(label.indexOf('listings')===0)count=safeCount(function(){return db.items.filter(function(i){return i.st==='pending'}).length});
-    else if(label.indexOf('transactions')===0)count=safeCount(function(){return db.reqs.filter(function(r){return r.st==='pending'||r.st==='accepted'}).length});
-    else if(label.indexOf('completed')===0)count=safeCount(function(){return db.reqs.filter(function(r){return r.st==='completed'}).length});
-    setBadge(b,count,'pali-admin-badge');
-   });
+  window.adminCount=countAdminActions;
+  adminCount=countAdminActions;
+  function refresh(){
+    try{if(typeof window.refreshCloudTabBadges==='function')window.refreshCloudTabBadges();}catch(e){console.warn('Badge refresh failed',e);}
   }
- };
- var originalRender=window.render;
- if(typeof originalRender==='function'&&!originalRender.__paliBadgeRefreshFix){
-  window.render=function(){var result=originalRender.apply(this,arguments);setTimeout(window.paliRefreshAllBadges,20);return result};
-  window.render.__paliBadgeRefreshFix=true;
- }
- var originalSync=window.syncCloudNotifications;
- if(typeof originalSync==='function'&&!originalSync.__paliBadgeRefreshFix){
-  window.syncCloudNotifications=async function(){var result=await originalSync.apply(this,arguments);window.paliRefreshAllBadges();return result};
-  window.syncCloudNotifications.__paliBadgeRefreshFix=true;
- }
- var originalMarkRead=window.markRead;
- if(typeof originalMarkRead==='function'&&!originalMarkRead.__paliBadgeRefreshFix){
-  window.markRead=async function(){var result=await originalMarkRead.apply(this,arguments);window.paliRefreshAllBadges();return result};
-  window.markRead.__paliBadgeRefreshFix=true;
- }
- // Refresh counts after action handlers update local state without a full rerender.
- setInterval(window.paliRefreshAllBadges,1200);
- setTimeout(window.paliRefreshAllBadges,500);
+  var previousRender=window.render;
+  if(typeof previousRender==='function'&&!previousRender.__paliAdminBadgeFix){
+    window.render=function(){var result=previousRender.apply(this,arguments);setTimeout(refresh,0);return result;};
+    window.render.__paliAdminBadgeFix=true;
+  }
+  ['syncCloudNotifications','syncCloudTransactions','syncCloudListings','loadPendingUsers','adm','resp','confirmTransaction'].forEach(function(name){
+    var original=window[name];
+    if(typeof original!=='function'||original.__paliAdminBadgeRefresh)return;
+    var wrapped=async function(){try{return await original.apply(this,arguments);}finally{setTimeout(refresh,0);}};
+    wrapped.__paliAdminBadgeRefresh=true;window[name]=wrapped;
+  });
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh();});
+  setTimeout(refresh,0);
 })();
 </script>
 
+
+<script>
+// Student 1/2 badge refresh patch: rebuild inbox badges from current synced data.
+(function(){
+ function removeOldInboxSections(){
+  var app=document.getElementById('app');if(!app)return;
+  app.querySelectorAll('.pali-inbox-tabs,.pali-inbox-tabs + .pali-admin-sections').forEach(function(n){n.remove();});
+ }
+ function studentActionCount(){
+  if(!window.me||me.role==='admin'||!window.db)return 0;
+  var uid=me.u;
+  return (Array.isArray(db.reqs)?db.reqs.filter(function(q){
+   return (q.seller===uid&&q.st==='pending')||
+          ((q.seller===uid||q.buyer===uid)&&q.st==='accepted');
+  }).length:0);
+ }
+ window.refreshCloudTabBadges=function(){
+  if(!window.me)return;var tabs=document.getElementById('tabs');if(!tabs)return;
+  var nav=[['market','Market']];
+  if(me.role==='admin')nav.push(['admin','Admin']);
+  else{nav.push(['sell','Sell']);nav.push(['inbox','Inbox']);}
+  tabs.innerHTML=nav.map(function(x){
+   var count=x[0]==='admin'?(typeof window.adminCount==='function'?window.adminCount():0):x[0]==='inbox'?studentActionCount():0;
+   return '<button class="tb '+(view===x[0]?'on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+(count?'<span class="dot">'+count+'</span>':'')+'</button>';
+  }).join('');
+ };
+ var priorRender=window.render;
+ if(typeof priorRender==='function'){
+  window.render=function(){removeOldInboxSections();var out=priorRender.apply(this,arguments);setTimeout(function(){
+   if(window.me&&me.role!=='admin'&&view==='inbox'&&typeof window.buildPaliInboxTabs==='function')window.buildPaliInboxTabs();
+   window.refreshCloudTabBadges();
+  },20);return out;};
+ }
+ ['syncCloudTransactions','syncCloudNotifications','syncCloudListings','loadPendingUsers'].forEach(function(name){
+  var original=window[name];if(typeof original!=='function'||original.__paliStudentBadgePatch)return;
+  var wrapped=async function(){var result=await original.apply(this,arguments);setTimeout(function(){window.refreshCloudTabBadges();if(window.me&&((me.role==='admin'&&view==='admin')||(me.role!=='admin'&&view==='inbox')))window.render();},30);return result;};
+  wrapped.__paliStudentBadgePatch=true;window[name]=wrapped;
+ });
+ document.addEventListener('visibilitychange',function(){if(!document.hidden)window.refreshCloudTabBadges();});
+})();
+</script>
 </body></html>
