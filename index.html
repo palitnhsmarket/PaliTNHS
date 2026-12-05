@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PaliTNHS</title>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f4ea;--card:#fff;--ink:#16281d;--mut:#5b6b60;--line:#dcd9c6;--g:#1f5c3a;--gl:#e3efe6;--y:#f2c230;--yl:#fbf0c4;--yi:#4a3a00;--rd:#a8322a;--rl:#f8e3e0;--gr:#e8e6dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--card:#17251c;--ink:#eaf1ea;--mut:#9fb0a4;--line:#2b3d31;--g:#5fbf8a;--gl:#1d3526;--y:#f2c230;--yl:#3b3410;--yi:#f6dd7a;--rd:#f09a92;--rl:#3c1f1c;--gr:#26332b}}
@@ -77,7 +77,23 @@ footer button{background:none;border:0;color:var(--mut);padding:2px 0;cursor:poi
 footer button:hover{color:var(--g);text-decoration:underline}
 footer p{max-width:720px;margin:0 auto}
 .completed{background:var(--gr);color:var(--mut)}
-</style></head>
+</style>
+<style id="pali-speed-motion">
+/* Lightweight motion. Prefer opacity and transform for mobile performance. */
+html{scroll-behavior:smooth}
+button,.btn,a{transition:transform .16s ease,opacity .16s ease,background-color .16s ease,border-color .16s ease}
+button:active,.btn:active{transform:scale(.975)}
+.card{animation:paliCardIn .22s ease both}
+.sheet{animation:paliSheetIn .18s ease both}
+.pali-user-inbox-tabs button,.pali-admin-tabs button{transition:background-color .16s ease,color .16s ease,transform .16s ease}
+.pali-inbox-badge,.pali-admin-badge{animation:paliBadgeIn .18s ease both}
+@keyframes paliCardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes paliSheetIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes paliBadgeIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@media(hover:hover){.card:hover{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
 <body>
 <header><div class="top"><h1 onclick="home()" style="cursor:pointer;display:flex;align-items:center;gap:4px"><span id="hl" style="display:inline-flex;flex:none"></span>Pali<span>TNHS</span></h1><div id="who"></div></div><div class="tabs2" id="tabs"></div></header>
 <main id="app"></main>
@@ -1012,7 +1028,8 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
-  signOut
+  signOut,
+  onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 import {
@@ -1045,6 +1062,43 @@ window.firebaseAuth = getAuth(app);
 window.firebaseCreateUser = createUserWithEmailAndPassword;
 window.firebaseSignIn = signInWithEmailAndPassword;
 window.firebaseSignOut = signOut;
+
+// Restore the Firebase session after a page refresh.
+onAuthStateChanged(window.firebaseAuth, async (firebaseUser) => {
+  if (!firebaseUser) return;
+  try {
+    const profileSnap = await getDoc(doc(getFirestore(app), "users", firebaseUser.uid));
+    if (!profileSnap.exists()) {
+      console.warn("Signed-in Firebase user has no PaliTNHS profile.");
+      return;
+    }
+    const profile = profileSnap.data();
+    if (profile.status !== "approved") {
+      await signOut(window.firebaseAuth);
+      return;
+    }
+    // Avoid replacing an already restored or newly signed-in session.
+    if (window.me && window.me.uid === firebaseUser.uid) return;
+    window.me = {
+      u: profile.username,
+      name: profile.name,
+      role: profile.role || "user",
+      st: profile.status,
+      gs: profile.gradeSection || "",
+      email: profile.email || firebaseUser.email || "",
+      uid: firebaseUser.uid
+    };
+    window.view = "market";
+    window.gv = "home";
+    window.render();
+    if (typeof window.syncCloudListings === "function") window.syncCloudListings();
+    if (typeof window.syncCloudTransactions === "function") window.syncCloudTransactions();
+    if (typeof window.syncCloudNotifications === "function") window.syncCloudNotifications();
+    if (window.me.role === "admin" && typeof window.loadPendingUsers === "function") window.loadPendingUsers();
+  } catch (error) {
+    console.error("Could not restore the signed-in session:", error);
+  }
+});
 
 window.firebaseDB = getFirestore(app);
 window.firebaseDoc = doc;
