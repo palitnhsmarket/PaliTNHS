@@ -1722,4 +1722,64 @@ var acctWithExtras=window.acct;window.acct=function(){acctWithExtras.apply(this,
 })();
 </script>
 
+<script id="pali-notification-delete-fix">
+// Final notification controls for Admin and all student accounts.
+(function(){
+  function notesForCurrentUser(){return window.db&&window.me?db.notes.filter(function(n){return n.to===me.u;}):[];}
+  function makeNotificationControls(){
+    var all=notesForCurrentUser(),unread=all.filter(function(n){return !n.read;}).length;
+    var local=all.filter(function(n){return !n.cloudId;});
+    var localIndex=new Map();local.forEach(function(n,i){localIndex.set(n,i);});
+    var cards=all.map(function(n){
+      var key=n.cloudId?'c:'+n.cloudId:'l:'+String(n.ts||0)+':'+localIndex.get(n);
+      return '<div class="card pali-notification-card" style="padding:12px 14px"><div>'+esc(n.text)+'</div><div class="sm-t">'+new Date(n.ts||Date.now()).toLocaleString()+(n.read?' · Read':' · Unread')+'</div><div class="acts"><button type="button" class="btn bad sm" onclick="deleteInboxNotification(\''+esc(key)+'\')">Delete</button></div></div>';
+    }).join('');
+    return '<h3>Notifications ('+all.length+')</h3><div class="sm-t">Unread notifications: '+unread+'</div><div class="acts"><button type="button" class="btn alt sm" onclick="clearReadNotifications()">Delete read</button><button type="button" class="btn bad sm" onclick="deleteAllInboxNotifications()">Delete all</button></div>'+(cards||'<p class="sm-t">No notifications yet.</p>');
+  }
+  async function removeCloudNote(n){
+    if(!n.cloudId)return;
+    if(!window.firebaseDB||typeof window.firebaseDeleteDoc!=='function')throw new Error('Cloud delete function unavailable');
+    await window.firebaseDeleteDoc(window.firebaseDoc(window.firebaseDB,'notifications',n.cloudId));
+  }
+  async function deleteSelected(list,confirmText,successText){
+    if(!list.length){toast('No notifications to delete.');return;}
+    if(confirmText&&!confirm(confirmText))return;
+    try{for(var n of list)await removeCloudNote(n);}
+    catch(e){console.error('Notification deletion failed:',e);toast('Could not delete notification. Check Firestore notification rules.');return;}
+    db.notes=db.notes.filter(function(n){return list.indexOf(n)<0;});save();render();
+    if(typeof window.refreshCloudTabBadges==='function')window.refreshCloudTabBadges();
+    toast(successText);
+  }
+  window.deleteInboxNotification=async function(key){
+    var n=null;
+    if(String(key).indexOf('c:')===0)n=notesForCurrentUser().find(function(x){return x.cloudId===String(key).slice(2);});
+    else if(String(key).indexOf('l:')===0){var parts=String(key).slice(2).split(':'),ts=Number(parts[0]);n=notesForCurrentUser().find(function(x){return !x.cloudId&&Number(x.ts||0)===ts;});}
+    if(!n){toast('Notification not found. Refresh your Inbox.');return;}
+    await deleteSelected([n],'Delete this notification?','Notification deleted.');
+  };
+  window.clearReadNotifications=async function(){
+    var list=notesForCurrentUser().filter(function(n){return n.read;});
+    await deleteSelected(list,'Delete all read notifications?','Read notifications deleted.');
+  };
+  window.deleteAllInboxNotifications=async function(){
+    await deleteSelected(notesForCurrentUser(),'Delete all notifications from your Inbox?','All notifications deleted.');
+  };
+  var originalInbox=window.vInbox;
+  if(typeof originalInbox==='function')window.vInbox=function(){
+    var html=originalInbox.apply(this,arguments),section=makeNotificationControls();
+    var replaced=html.replace(/<h3>Notifications(?:\s*\([^<]*\))?<\/h3>[\s\S]*?(?=<h3>)/,section);
+    if(replaced===html){replaced=html.replace(/(<h2>Inbox<\/h2>)/, '$1'+section);}
+    return replaced;
+  };
+  var originalAdmin=window.vAdmin;
+  if(typeof originalAdmin==='function')window.vAdmin=function(){
+    var html=originalAdmin.apply(this,arguments);
+    if(!window.me||me.role!=='admin')return html;
+    var panel='<div class="card pali-admin-notifications"><h3>Admin Notifications</h3>'+makeNotificationControls().replace(/^<h3>Notifications \(\d+\)<\/h3>/,'')+'</div>';
+    if(html.indexOf('Admin Notifications')>=0)return html;
+    return html.replace('<h2>Admin control</h2>','<h2>Admin control</h2>'+panel);
+  };
+})();
+</script>
+
 </body></html>
