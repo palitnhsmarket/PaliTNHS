@@ -1,9 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PaliTNHS | TNHS Student Marketplace</title>
-<meta name="description" content="PaliTNHS is a student marketplace for Tuburan National High School. Buy and sell school essentials with campus meet-ups.">
-<meta name="theme-color" content="#1f5c3a">
+<title>PaliTNHS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f6f4ea;--card:#fff;--ink:#16281d;--mut:#5b6b60;--line:#dcd9c6;--g:#1f5c3a;--gl:#e3efe6;--y:#f2c230;--yl:#fbf0c4;--yi:#4a3a00;--rd:#a8322a;--rl:#f8e3e0;--gr:#e8e6dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1447,7 +1445,7 @@ button:active,.item:active{transform:scale(.985)}
  function addRememberOption(){var pass=$p('lp'),button=document.querySelector('#app button[onclick*="login()"]');if(!pass||!button||$p('pali-remember'))return;var label=document.createElement('label');label.id='pali-remember';label.style.cssText='display:flex;gap:8px;align-items:center;margin:2px 0 12px;color:var(--ink);font-size:14px';var cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:auto;margin:0';cb.checked=true;try{cb.checked=localStorage.getItem('paliTNHS_remember')!=='false'}catch(e){}cb.onchange=function(){try{localStorage.setItem('paliTNHS_remember',String(cb.checked))}catch(e){}};label.appendChild(cb);var span=document.createElement('span');span.textContent='Remember me on this device';label.appendChild(span);button.parentNode.insertBefore(label,button)}
  function buildAdminTabs(){var app=$p('app');if(!app||!window.me||me.role!=='admin'||window.view!=='admin'||app.querySelector('.pali-admin-tabs'))return;var h2=app.querySelector('h2');if(!h2)return;var nodes=Array.from(app.children),groups=[],current=null;nodes.forEach(function(node){if(node===h2)return;if(node.tagName==='H3'){current={title:node.textContent.trim(),nodes:[node]};groups.push(current)}else{if(!current){current={title:'Overview',nodes:[]};groups.push(current)}current.nodes.push(node)}});if(!groups.length)return;
  groups=groups.map(function(g,i){var key=(g.title+' '+g.nodes.map(function(n){return n.textContent||''}).join(' ')).toLowerCase(),type='overview';if(/new account|account request|pending account/.test(key))type='accounts';else if(/new listing|listing request|pending listing|postings/.test(key))type='listings';else if(/successful transaction|completed transaction/.test(key))type='completed';else if(/pending transaction|transaction/.test(key))type='transactions';else if(/student|users \(/.test(key))type='users';else if(i>0)type='other';return{title:g.title,type:type,nodes:g.nodes}});
- var nav=document.createElement('div');nav.className='pali-admin-tabs';var content=document.createElement('div');content.className='pali-admin-sections';var buttons=[];var available=[['overview','Overview'],['accounts','Accounts'],['listings','Listings'],['users','Users'],['transactions','Transactions'],['completed','Completed'],['other','Other']];available.forEach(function(opt){if(!groups.some(function(g){return g.type===opt[0]}))return;var b=document.createElement('button');b.type='button';var count=0;if(opt[0]==='overview')count=typeof window.adminCount==='function'?window.adminCount():0;else if(opt[0]==='accounts')count=Array.isArray(window.pendingUsers)?pendingUsers.length:0;else if(opt[0]==='listings')count=(window.db&&Array.isArray(db.items)?db.items.filter(function(i){return i.st==='pending'}).length:0);else if(opt[0]==='transactions')count=(window.db&&Array.isArray(db.reqs)?db.reqs.filter(function(r){return r.st==='pending'||r.st==='accepted'}).length:0);else if(opt[0]==='completed')count=(window.db&&Array.isArray(db.reqs)?db.reqs.filter(function(r){return r.st==='completed'}).length:0);else if(opt[0]==='users')count=(window.db&&Array.isArray(db.users)?db.users.length:0);b.textContent=opt[1];if(count){var badge=document.createElement('span');badge.className='pali-admin-badge';badge.textContent=count;b.appendChild(badge)}b.onclick=function(){buttons.forEach(function(x){x.b.classList.toggle('active',x.key===opt[0])});Array.from(content.children).forEach(function(s){s.hidden=s.dataset.paliGroup!==opt[0]})};nav.appendChild(b);buttons.push({key:opt[0],b:b})});groups.forEach(function(g){var sec=document.createElement('section');sec.dataset.paliGroup=g.type;g.nodes.forEach(function(n){sec.appendChild(n)});content.appendChild(sec)});h2.insertAdjacentElement('afterend',nav);nav.insertAdjacentElement('afterend',content);var first=buttons.find(function(x){return x.key==='overview'})||buttons[0];if(first)first.b.click()}
+ var nav=document.createElement('div');nav.className='pali-admin-tabs';var content=document.createElement('div');content.className='pali-admin-sections';var buttons=[];var available=[['overview','Overview'],['accounts','Accounts'],['listings','Listings'],['users','Users'],['transactions','Transactions'],['completed','Completed'],['other','Other']];available.forEach(function(opt){if(!groups.some(function(g){return g.type===opt[0]}))return;var b=document.createElement('button');b.type='button';var count=0;if(opt[0]==='overview')count=typeof window.adminCount==='function'?window.adminCount():0;else if(opt[0]==='accounts')count=Array.isArray(window.pendingUsers)?pendingUsers.length:0;else if(opt[0]==='listings')count=(window.db&&Array.isArray(db.items)?db.items.filter(function(i){return i.st==='pending'}).length:0);else if(opt[0]==='transactions')count=(window.db&&Array.isArray(db.reqs)?db.reqs.filter(function(r){return r.st==='pending'||r.st==='accepted'}).length:0);else if(opt[0]==='completed')count=(window.db&&Array.isArray(db.reqs)?db.reqs.filter(function(r){return r.st==='completed'}).length:0);else if(opt[0]==='users')count=Array.isArray(window.adminStudents)?window.adminStudents.length:(window.db&&Array.isArray(db.users)?db.users.length:0);b.textContent=opt[1];if(count){var badge=document.createElement('span');badge.className='pali-admin-badge';badge.textContent=count;b.appendChild(badge)}b.onclick=function(){window.paliAdminTabSelected=opt[0];buttons.forEach(function(x){x.b.classList.toggle('active',x.key===opt[0])});Array.from(content.children).forEach(function(s){s.hidden=s.dataset.paliGroup!==opt[0]})};nav.appendChild(b);buttons.push({key:opt[0],b:b})});groups.forEach(function(g){var sec=document.createElement('section');sec.dataset.paliGroup=g.type;g.nodes.forEach(function(n){sec.appendChild(n)});content.appendChild(sec)});h2.insertAdjacentElement('afterend',nav);nav.insertAdjacentElement('afterend',content);var preferred=buttons.find(function(x){return x.key===window.paliAdminTabSelected})||buttons.find(function(x){return x.key==='overview'})||buttons[0];if(preferred)preferred.b.click()}
  function refreshEnhancements(){addThemeButton();addPasswordEyes();addRememberOption();buildAdminTabs()}
  var observer=new MutationObserver(function(){refreshEnhancements()});observer.observe(document.body,{childList:true,subtree:true});document.addEventListener('DOMContentLoaded',refreshEnhancements);setTimeout(refreshEnhancements,0);
  function wrapAsync(name,label){var original=window[name];if(typeof original!=='function'||original.__paliWrapped)return;var wrapped=async function(){showLoading(label);try{return await original.apply(this,arguments)}finally{await hideLoading()}};wrapped.__paliWrapped=true;window[name]=wrapped}
@@ -1665,91 +1663,62 @@ var acctWithExtras=window.acct;window.acct=function(){acctWithExtras.apply(this,
 })();
 </script>
 
-
-<style id="pali-defense-polish">
-:root{--pali-shadow:0 8px 26px rgba(20,55,35,.07);--pali-shadow-hover:0 14px 34px rgba(20,55,35,.12)}
-body{background:radial-gradient(ellipse at 8% 0%,rgba(242,194,48,.10),transparent 34%),var(--bg);font-family:Figtree,system-ui,sans-serif}
-header{background:linear-gradient(118deg,#153e27 0%,#1f5c3a 58%,#287447 100%);box-shadow:0 5px 18px rgba(12,35,20,.16);border-bottom:4px solid var(--y)}
-header .top{max-width:980px;padding:12px 0 13px}header h1{font-size:clamp(21px,4vw,27px);letter-spacing:-.5px}
-header h1:after{content:"STUDENT MARKETPLACE";display:block;font:700 9px/1.2 Figtree,sans-serif;letter-spacing:1.7px;color:#d9e8dd;margin-left:8px;align-self:center}
-#who{gap:7px}#who .hb{border-radius:999px;padding:7px 12px;font-size:13px;transition:background .18s,transform .18s}#who .hb:hover{background:rgba(255,255,255,.12)}#who .hb.y{background:var(--y);color:#3a2d00}
-.tabs2{max-width:980px;gap:7px}.tb{border-radius:12px 12px 0 0;padding:10px 18px;font-size:14px}.tb.on{background:rgba(255,255,255,.2);box-shadow:inset 0 -3px var(--y)}
-main{max-width:980px;padding:22px 18px 30px}#app>h2{font-size:clamp(24px,4vw,31px);letter-spacing:-.5px;margin:6px 0 18px}h3{letter-spacing:-.2px}
-.card{border-radius:17px;box-shadow:var(--pali-shadow);padding:16px;border-color:color-mix(in srgb,var(--line) 82%,transparent);transition:box-shadow .18s,border-color .18s,transform .18s}
-.card:hover{box-shadow:var(--pali-shadow-hover);border-color:color-mix(in srgb,var(--g) 28%,var(--line))}
-.item,.profile-item{border-radius:16px;box-shadow:var(--pali-shadow);transition:transform .18s,box-shadow .18s,border-color .18s}.item:hover,.profile-item:hover{transform:translateY(-3px);box-shadow:var(--pali-shadow-hover)}
-.grid{grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:14px}.item .ph{height:145px}.item div.b{padding:13px}.item b{font-size:15px;line-height:1.35;min-height:2.6em}
-input,select,textarea{border-radius:12px!important;border-color:var(--line)!important;background:var(--card)!important;transition:border-color .15s,box-shadow .15s}input:focus,select:focus,textarea:focus{border-color:var(--g)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--g) 14%,transparent);outline:none}
-.btn{border-radius:12px;box-shadow:0 2px 5px rgba(10,35,18,.08);transition:transform .16s,filter .16s,box-shadow .16s}.btn:hover{filter:brightness(1.04);box-shadow:0 5px 12px rgba(10,35,18,.12)}.btn.sm{border-radius:10px}.btn.alt{box-shadow:none}
-.hero{position:relative;overflow:hidden;border-radius:22px;padding:clamp(24px,5vw,42px) 20px;border-bottom-width:7px;box-shadow:0 12px 30px rgba(20,55,35,.14)}.hero:before{content:"";position:absolute;width:220px;height:220px;border:1px solid rgba(255,255,255,.12);border-radius:50%;right:-80px;top:-105px;box-shadow:0 0 0 24px rgba(255,255,255,.025),0 0 0 48px rgba(255,255,255,.025)}.hero h2{font-size:clamp(32px,6vw,48px);letter-spacing:-1.3px}.hero p{font-size:15px;line-height:1.7}.steps .card{border-radius:16px}
-footer{border-top-width:5px}footer .fi{max-width:980px}footer p{max-width:980px}
-nav{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 -6px 20px rgba(15,40,24,.06)}nav button{border-radius:12px;font-size:13px}
-.pali-defense-panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--pali-shadow);margin:0 0 14px}
-.pali-inbox-shell{display:grid;gap:14px}.pali-inbox-main-tabs,.pali-notif-filter-tabs{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 9px;scrollbar-width:thin}
-.pali-inbox-main-tabs button,.pali-notif-filter-tabs button{flex:none;display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);padding:9px 14px;font-size:13px;font-weight:700;white-space:nowrap}
-.pali-inbox-main-tabs button.active,.pali-notif-filter-tabs button.active{background:var(--g);border-color:var(--g);color:#fff;box-shadow:0 4px 12px rgba(31,92,58,.16)}
-.pali-inbox-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0 12px}.pali-inbox-toolbar .sm-t{margin-right:auto}
-.pali-notification-card{display:grid;gap:8px;padding:14px!important;border-radius:15px}.pali-notification-top{display:flex;gap:9px;align-items:flex-start}.pali-notification-icon{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--gl);color:var(--g);font-size:17px}.pali-notification-body{min-width:0;flex:1}.pali-notification-text{font-weight:600;line-height:1.45;overflow-wrap:anywhere}.pali-notification-meta{font-size:12px;color:var(--mut);margin-top:4px}.pali-notification-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.pali-notification-actions .btn{font-size:12px;padding:6px 10px}
-.pali-inbox-empty{border:1px dashed var(--line);border-radius:16px;padding:28px 16px;text-align:center;color:var(--mut);background:color-mix(in srgb,var(--card) 70%,var(--bg))}.pali-inbox-empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-.pali-section-count{font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px;background:rgba(255,255,255,.2)}
-@media(max-width:560px){header .top{padding:9px 0 11px}header h1:after{font-size:8px;letter-spacing:1px}#who .hb{padding:6px 9px;font-size:12px}main{padding:16px 12px 26px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.item .ph{height:125px}.item div.b{padding:10px}.card{padding:13px;border-radius:15px}.pali-inbox-toolbar{align-items:flex-start}.pali-inbox-toolbar .sm-t{width:100%}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
-</style>
-<script id="pali-inbox-delete-and-polish">
+<script>
+// Admin Students tab: read real student accounts from Firestore, not local demo data.
 (function(){
- 'use strict';
- // Replace the fragile DOM-grouped inbox tabs with stable tabs and per-alert controls.
- window.buildPaliInboxTabs=function(){};
- window.paliInboxTab=window.paliInboxTab||'notifications';
- window.paliNotifFilter=window.paliNotifFilter||'all';
- function userNotes(){return (window.db&&Array.isArray(db.notes)?db.notes:[]).filter(function(n){return window.me&&n.to===me.u}).sort(function(a,b){return (b.ts||0)-(a.ts||0)});}
- function noteCategory(n){var t=String(n.text||'').toLowerCase();if(/account|registration|approved|declined|register/.test(t))return'account';if(/listing|post|item was|item has|market/.test(t))return'listing';if(/request|buyer|buy|purchase/.test(t))return'buying';if(/transaction|meet|completed|confirm|handover/.test(t))return'transaction';return'general';}
- function categoryName(k){return({all:'All alerts',account:'Accounts',listing:'Listings',buying:'Buying',transaction:'Transactions',general:'Other'})[k]||'Alerts'}
- function noteKey(n,idx){return n.cloudId?'c:'+n.cloudId:'l:'+String(n.ts||0)+':'+idx}
- function noteIcon(k){return({account:'♙',listing:'▣',buying:'♡',transaction:'✓',general:'✦'})[k]||'✦'}
- function countBy(k){return userNotes().filter(function(n){return (!k||k==='all'||noteCategory(n)===k)&&!n.read}).length}
- window.paliDeleteNotification=async function(key){
-  if(!window.me)return;var n=null;
-  if(key.indexOf('c:')===0)n=userNotes().find(function(x){return x.cloudId===key.slice(2)});
-  else{var p=key.slice(2).split(':'),ts=Number(p[0]),idx=Number(p[1]),locals=userNotes().filter(function(x){return !x.cloudId});n=locals[idx]||locals.find(function(x){return Number(x.ts||0)===ts});}
-  if(!n){toast('Notification already removed.');return;}
-  try{if(n.cloudId){if(!window.firebaseDeleteDoc||!window.firebaseDB)throw new Error('Delete function unavailable');await window.firebaseDeleteDoc(window.firebaseDoc(window.firebaseDB,'notifications',n.cloudId));}}
-  catch(e){console.error('Notification delete failed',e);toast('Could not delete this alert. Check Firestore notification delete rules.');return;}
-  db.notes=db.notes.filter(function(x){return x!==n});save();render();if(window.refreshCloudTabBadges)window.refreshCloudTabBadges();toast('Alert deleted.');
- };
- window.paliMarkNotificationRead=async function(key){
-  var n=key.indexOf('c:')===0?userNotes().find(function(x){return x.cloudId===key.slice(2)}):null;
-  if(!n){var p=key.slice(2).split(':'),ts=Number(p[0]),idx=Number(p[1]),locals=userNotes().filter(function(x){return !x.cloudId});n=locals[idx]||locals.find(function(x){return Number(x.ts||0)===ts});}
-  if(!n||n.read)return; n.read=true;save();
-  try{if(n.cloudId&&window.firebaseUpdateDoc&&window.firebaseDB)await window.firebaseUpdateDoc(window.firebaseDoc(window.firebaseDB,'notifications',n.cloudId),{read:true});}
-  catch(e){console.error('Mark read failed',e);toast('Marked locally. Cloud update failed.');}
-  render();if(window.refreshCloudTabBadges)window.refreshCloudTabBadges();
- };
- window.paliDeleteNotificationGroup=async function(filter){var all=userNotes().filter(function(n){return filter==='all'||(filter==='read'?n.read:filter==='unread'?!n.read:noteCategory(n)===filter)});if(!all.length){toast('No alerts in this group.');return}if(!confirm('Delete '+all.length+' alert'+(all.length===1?'':'s')+'?'))return;var failed=0;for(var n of all){try{if(n.cloudId&&window.firebaseDeleteDoc&&window.firebaseDB)await window.firebaseDeleteDoc(window.firebaseDoc(window.firebaseDB,'notifications',n.cloudId));}catch(e){failed++;console.error(e)}}if(failed){toast(failed+' cloud alert(s) could not be deleted. Check Firestore rules.');return}db.notes=db.notes.filter(function(n){return all.indexOf(n)<0});save();render();if(window.refreshCloudTabBadges)window.refreshCloudTabBadges();toast('Alerts deleted.');};
- window.paliMarkAllAlertsRead=async function(){var list=userNotes().filter(function(n){return !n.read});if(!list.length){toast('All alerts are already read.');return}for(var n of list){n.read=true;try{if(n.cloudId&&window.firebaseUpdateDoc&&window.firebaseDB)await window.firebaseUpdateDoc(window.firebaseDoc(window.firebaseDB,'notifications',n.cloudId),{read:true});}catch(e){console.error('Could not mark cloud alert read',e)}}save();render();if(window.refreshCloudTabBadges)window.refreshCloudTabBadges();toast('Alerts marked as read.');};
- function alertCard(n,idx){var localIndex=n.cloudId?idx:userNotes().filter(function(x){return !x.cloudId}).indexOf(n),k=noteKey(n,localIndex),cat=noteCategory(n),date=n.ts?new Date(n.ts).toLocaleString():'Notification';return '<article class="card pali-notification-card"><div class="pali-notification-top"><span class="pali-notification-icon" aria-hidden="true">'+noteIcon(cat)+'</span><div class="pali-notification-body"><div class="pali-notification-text">'+esc(n.text||'New notification')+'</div><div class="pali-notification-meta">'+esc(categoryName(cat))+' · '+esc(date)+' · '+(n.read?'Read':'Unread')+'</div></div></div><div class="pali-notification-actions">'+(!n.read?'<button class="btn alt sm" onclick="paliMarkNotificationRead(\''+esc(k)+'\')">Mark read</button>':'')+'<button class="btn bad sm" onclick="paliDeleteNotification(\''+esc(k)+'\')">Delete</button></div></article>';}
- function reqCard(r,incoming){var it=item(r.item)||{},title=r.productName||it.name||'Item',status=r.st||'pending',other=incoming?(r.buyerName||r.buyer):(r.sellerName||r.seller),actions='';if(incoming&&status==='pending')actions='<div class="acts"><button class="btn sm" onclick="resp('+r.id+',true)">Accept</button><button class="btn bad sm" onclick="resp('+r.id+',false)">Decline</button></div>';if(!incoming&&status==='pending')actions='<div class="acts"><button class="btn alt sm" onclick="cancelReq('+r.id+')">Cancel request</button></div>';if(status==='accepted')actions='<p class="sm-t">Meet-up: '+esc(r.loc||it.loc||'Agree on a campus location')+' · '+esc(r.when||it.when||'Agree on a school-hour time')+'. Pay and exchange in person.</p>'+(me.uid===r.buyerUid?(r.buyerCompleted?'You confirmed. Waiting for seller.':'<button class="btn sm" onclick="confirmTransaction('+r.id+')">Confirm received</button>'):(r.sellerCompleted?'You confirmed. Waiting for buyer.':'<button class="btn sm" onclick="confirmTransaction('+r.id+')">Confirm handover</button>'));if(status==='completed')actions='<p class="sm-t">Both parties confirmed the transaction.</p>';return '<article class="card"><div class="row"><b>'+esc(title)+'</b><span class="tag '+esc(status)+'">'+esc(status)+'</span></div><div class="sm-t">'+(incoming?'Buyer: ':'Seller: ')+esc(other||'Student')+' · '+peso(r.price||it.price||0)+'</div>'+actions+'</article>';}
- window.paliSetInboxTab=function(k){window.paliInboxTab=k;render()};window.paliSetNotifFilter=function(k){window.paliNotifFilter=k;render()};
- window.vInbox=function(){
-  var notes=userNotes(),inc=db.reqs.filter(function(r){return r.sellerUid===me.uid||r.seller===me.u}),out=db.reqs.filter(function(r){return r.buyerUid===me.uid||r.buyer===me.u}),history=inc.concat(out.filter(function(r){return !inc.some(function(x){return x.id===r.id})})).filter(function(r){return ['completed','declined','cancelled'].indexOf(r.st)>=0});
-  var main=[['notifications','Alerts',notes.length],['selling','Selling',inc.filter(function(r){return r.st==='pending'}).length],['buying','Buying',out.filter(function(r){return r.st==='pending'||r.st==='accepted'}).length],['history','History',history.length]];
-  var h='<div class="pali-inbox-shell"><div class="pali-defense-panel"><h2>Inbox</h2><p class="sm-t">Manage alerts and keep track of your campus marketplace requests.</p><div class="pali-inbox-main-tabs">'+main.map(function(x){return'<button type="button" class="'+(window.paliInboxTab===x[0]?'active':'')+'" onclick="paliSetInboxTab(\''+x[0]+'\')">'+x[1]+(x[2]?'<span class="pali-section-count">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div></div>';
-  if(window.paliInboxTab==='notifications'){
-   var filters=[['all','All'],['account','Accounts'],['listing','Listings'],['buying','Buying'],['transaction','Transactions'],['general','Other']],shown=notes.filter(function(n){return window.paliNotifFilter==='all'||noteCategory(n)===window.paliNotifFilter});
-   h+='<div class="pali-defense-panel"><div class="pali-inbox-toolbar"><span class="sm-t">'+notes.length+' total · '+countBy('all')+' unread</span><button class="btn alt sm" onclick="paliMarkAllAlertsRead()">Mark all read</button><button class="btn bad sm" onclick="paliDeleteNotificationGroup(\'read\')">Delete read</button><button class="btn bad sm" onclick="paliDeleteNotificationGroup(\'all\')">Delete all</button></div><div class="pali-notif-filter-tabs">'+filters.map(function(x){return'<button type="button" class="'+(window.paliNotifFilter===x[0]?'active':'')+'" onclick="paliSetNotifFilter(\''+x[0]+'\')">'+x[1]+(x[0]!=='all'&&countBy(x[0])?'<span class="pali-section-count">'+countBy(x[0])+'</span>':'')+'</button>'}).join('')+'</div>';
-   h+=shown.length?shown.map(function(n){return alertCard(n,notes.indexOf(n))}).join(''):'<div class="pali-inbox-empty"><b>No alerts in this tab</b>New account, listing and transaction updates will appear here.</div>';
-   h+='</div>';
-  }else if(window.paliInboxTab==='selling'){
-   var incoming=inc.filter(function(r){return r.st==='pending'||r.st==='accepted'});h+='<div class="pali-defense-panel"><div class="pali-inbox-toolbar"><span class="sm-t">Requests from students interested in your items.</span></div>'+(incoming.length?incoming.map(function(r){return reqCard(r,true)}).join(''):'<div class="pali-inbox-empty"><b>No selling requests</b>New buyer requests for your approved listings will show here.</div>')+'</div>';
-  }else if(window.paliInboxTab==='buying'){
-   var outgoing=out.filter(function(r){return r.st==='pending'||r.st==='accepted'});h+='<div class="pali-defense-panel"><div class="pali-inbox-toolbar"><span class="sm-t">Requests you sent to sellers.</span></div>'+(outgoing.length?outgoing.map(function(r){return reqCard(r,false)}).join(''):'<div class="pali-inbox-empty"><b>No active buying requests</b>Your pending and accepted requests will show here.</div>')+'</div>';
-  }else{
-   h+='<div class="pali-defense-panel"><div class="pali-inbox-toolbar"><span class="sm-t">Completed and closed requests stay here for your records.</span></div>'+(history.length?history.map(function(r){return reqCard(r,inc.some(function(x){return x.id===r.id}))}).join(''):'<div class="pali-inbox-empty"><b>No history yet</b>Completed or declined requests will appear here.</div>')+'</div>';
+ window.adminStudents=[];
+ window.adminStudentsLoaded=false;
+ window.adminStudentsLoading=false;
+ window.adminStudentsError='';
+ window.loadAllAdminStudents=async function(){
+  if(!window.me||me.role!=='admin'||window.adminStudentsLoading||!window.firebaseDB)return;
+  window.adminStudentsLoading=true;window.adminStudentsError='';
+  try{
+   var snap=await window.firebaseGetDocs(window.firebaseCollection(window.firebaseDB,'users'));
+   window.adminStudents=snap.docs.map(function(d){var x=d.data()||{};return{uid:d.id,name:x.name||'Student',username:x.username||'',gradeSection:x.gradeSection||'',status:x.status||'pending',role:x.role||'user'};})
+    .filter(function(x){return x.role==='user'&&x.status!=='declined';})
+    .sort(function(a,b){return a.name.localeCompare(b.name);});
+   window.adminStudentsLoaded=true;
+  }catch(err){
+   console.error('Could not load admin student list:',err);
+   window.adminStudentsError='Could not load students from Firestore. Check admin read rules.';
+   window.adminStudentsLoaded=true;
+  }finally{
+   window.adminStudentsLoading=false;
+   if(window.me&&me.role==='admin'&&window.view==='admin')window.render();
   }
-  return h+'</div>';
  };
- // Make a viewed Inbox clear notification badges only when the user chooses Mark read.
- var css=document.createElement('style');css.textContent='.pali-defense-panel>h2{margin:0 0 7px}.pali-defense-panel>p{margin:0 0 14px}.pali-inbox-main-tabs{margin-top:15px}.pali-inbox-main-tabs button{flex:1;justify-content:center}.pali-notif-filter-tabs button{padding:7px 11px}.pali-inbox-toolbar button{white-space:nowrap}';document.head.appendChild(css);
+ var previousAdminView=window.vAdmin;
+ window.vAdmin=function(){
+  var html=previousAdminView.apply(this,arguments),section='';
+  if(window.adminStudentsError){section='<h3>Students (0)</h3><p class="err">'+esc(window.adminStudentsError)+'</p>';}
+  else if(!window.adminStudentsLoaded){section='<h3>Students (0)</h3><p class="sm-t">Loading student accounts from Firestore...</p>';}
+  else{
+   section='<h3>Students ('+window.adminStudents.length+')</h3>';
+   if(!window.adminStudents.length)section+='<p class="sm-t">No student accounts found.</p>';
+   else section+=window.adminStudents.map(function(s){
+    var status=s.status==='approved'?'Approved':s.status==='blocked'?'Blocked':'Pending';
+    var action=s.status==='approved'?'<button class="btn bad sm" onclick="setAdminStudentStatus(\''+esc(s.uid)+'\',\'blocked\')">Block</button>':s.status==='blocked'?'<button class="btn sm" onclick="setAdminStudentStatus(\''+esc(s.uid)+'\',\'approved\')">Unblock</button>':'';
+    return '<div class="card"><div class="row"><b>'+esc(s.name)+'</b><span class="tag '+(s.status==='blocked'?'declined':s.status==='approved'?'approved':'pending')+'">'+status+'</span></div><div class="sm-t">'+esc(s.gradeSection)+'<br>@'+esc(s.username)+'</div>'+(action?'<div class="acts">'+action+'</div>':'')+'</div>';
+   }).join('');
+  }
+  return html.replace(/<h3>Students \(\d+\)<\/h3>[\s\S]*?(?=<h3>Live listings)/,section);
+ };
+ window.setAdminStudentStatus=async function(uid,status){
+  if(!window.me||me.role!=='admin'||!['approved','blocked'].includes(status))return;
+  try{
+   await window.firebaseUpdateDoc(window.firebaseDoc(window.firebaseDB,'users',uid),{status:status});
+   try{await window.firebaseUpdateDoc(window.firebaseDoc(window.firebaseDB,'publicProfiles',uid),{status:status});}catch(profileErr){console.warn('Public profile status update failed:',profileErr)}
+   toast(status==='blocked'?'Student blocked.':'Student unblocked.');
+   window.adminStudentsLoaded=false;
+   await window.loadAllAdminStudents();
+  }catch(err){console.error('Student status update failed:',err);toast('Could not update student. Check admin Firestore rules.');}
+ };
+ var previousGoForStudents=window.go;
+ window.go=function(v){previousGoForStudents.apply(this,arguments);if(v==='admin')window.loadAllAdminStudents();};
+ // Also load when the admin dashboard is restored or refreshed while already open.
+ var previousRenderForStudents=window.render;
+ window.render=function(){var result=previousRenderForStudents.apply(this,arguments);if(window.me&&me.role==='admin'&&window.view==='admin'&&!window.adminStudentsLoaded&&!window.adminStudentsLoading)window.loadAllAdminStudents();return result;};
 })();
 </script>
 
