@@ -1530,4 +1530,66 @@ button:active,.item:active{transform:scale(.985)}
 })();
 </script>
 
+
+<script>
+// PaliTNHS badge refresh fix: keep user and admin badges in sync with current data.
+(function(){
+ function safeCount(fn){try{return Math.max(0,Number(fn())||0)}catch(e){return 0}}
+ function setBadge(button,count,className){
+  if(!button)return;
+  var badge=button.querySelector('.'+className);
+  if(count>0){if(!badge){badge=document.createElement('span');badge.className=className;button.appendChild(badge)}badge.textContent=String(count)}
+  else if(badge)badge.remove();
+ }
+ window.paliRefreshAllBadges=function(){
+  if(!window.me||!window.db)return;
+  // Top navigation badges for both student and admin.
+  if(typeof window.refreshCloudTabBadges==='function')window.refreshCloudTabBadges();
+  // Student inbox section badges.
+  var inboxNav=document.querySelector('#app .pali-inbox-tabs');
+  if(inboxNav){
+   var buttons=Array.from(inboxNav.querySelectorAll('button'));
+   var counts=[
+    safeCount(function(){return db.notes.filter(function(n){return n.to===me.u&&!n.read}).length}),
+    safeCount(function(){return db.reqs.filter(function(q){return q.seller===me.u&&q.st==='pending'}).length}),
+    safeCount(function(){return db.reqs.filter(function(q){return q.buyer===me.u&&(q.st==='pending'||q.st==='accepted')}).length}),
+    0
+   ];
+   buttons.forEach(function(b,i){setBadge(b,counts[i]||0,'pali-admin-badge')});
+  }
+  // Admin dashboard badges, including Overview and each actionable tab.
+  var adminNav=document.querySelector('#app .pali-admin-tabs:not(.pali-inbox-tabs)');
+  if(adminNav&&me.role==='admin'){
+   Array.from(adminNav.querySelectorAll('button')).forEach(function(b){
+    var label=b.textContent.replace(/\\d+/g,'').trim().toLowerCase();var count=0;
+    if(label.indexOf('overview')===0)count=safeCount(function(){return window.adminCount?window.adminCount():0});
+    else if(label.indexOf('accounts')===0)count=safeCount(function(){return (window.pendingUsers||[]).length});
+    else if(label.indexOf('listings')===0)count=safeCount(function(){return db.items.filter(function(i){return i.st==='pending'}).length});
+    else if(label.indexOf('transactions')===0)count=safeCount(function(){return db.reqs.filter(function(r){return r.st==='pending'||r.st==='accepted'}).length});
+    else if(label.indexOf('completed')===0)count=safeCount(function(){return db.reqs.filter(function(r){return r.st==='completed'}).length});
+    setBadge(b,count,'pali-admin-badge');
+   });
+  }
+ };
+ var originalRender=window.render;
+ if(typeof originalRender==='function'&&!originalRender.__paliBadgeRefreshFix){
+  window.render=function(){var result=originalRender.apply(this,arguments);setTimeout(window.paliRefreshAllBadges,20);return result};
+  window.render.__paliBadgeRefreshFix=true;
+ }
+ var originalSync=window.syncCloudNotifications;
+ if(typeof originalSync==='function'&&!originalSync.__paliBadgeRefreshFix){
+  window.syncCloudNotifications=async function(){var result=await originalSync.apply(this,arguments);window.paliRefreshAllBadges();return result};
+  window.syncCloudNotifications.__paliBadgeRefreshFix=true;
+ }
+ var originalMarkRead=window.markRead;
+ if(typeof originalMarkRead==='function'&&!originalMarkRead.__paliBadgeRefreshFix){
+  window.markRead=async function(){var result=await originalMarkRead.apply(this,arguments);window.paliRefreshAllBadges();return result};
+  window.markRead.__paliBadgeRefreshFix=true;
+ }
+ // Refresh counts after action handlers update local state without a full rerender.
+ setInterval(window.paliRefreshAllBadges,1200);
+ setTimeout(window.paliRefreshAllBadges,500);
+})();
+</script>
+
 </body></html>
