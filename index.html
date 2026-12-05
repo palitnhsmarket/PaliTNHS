@@ -93,6 +93,19 @@ button:active,.btn:active{transform:scale(.975)}
 @media(hover:hover){.card:hover{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="pali-visible-motion-fix">
+/* More visible entrance motion for dynamically rendered marketplace content */
+.card,.item,.hero,.profile-head,.profile-item,.profile-empty{animation:paliVisibleIn .42s cubic-bezier(.2,.75,.25,1) both!important}
+.card:nth-child(2),.item:nth-child(2),.profile-item:nth-child(2){animation-delay:.04s!important}
+.card:nth-child(3),.item:nth-child(3),.profile-item:nth-child(3){animation-delay:.08s!important}
+.card:nth-child(4),.item:nth-child(4),.profile-item:nth-child(4){animation-delay:.12s!important}
+.btn,button,.item{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease!important}
+.btn:active,button:active{transform:scale(.96)}
+.item:hover,.profile-item:hover{transform:translateY(-3px);box-shadow:0 7px 18px rgba(0,0,0,.12)}
+@keyframes paliVisibleIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.card,.item,.hero,.profile-head,.profile-item,.profile-empty{animation:none!important}.btn,button,.item{transition:none!important}}
+</style>
 </head>
 <body>
 <header><div class="top"><h1 onclick="home()" style="cursor:pointer;display:flex;align-items:center;gap:4px"><span id="hl" style="display:inline-flex;flex:none"></span>Pali<span>TNHS</span></h1><div id="who"></div></div><div class="tabs2" id="tabs"></div></header>
