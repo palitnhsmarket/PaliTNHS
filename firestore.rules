@@ -1,0 +1,166 @@
+rules_version = '2';
+
+// PaliTNHS Firestore security rules.
+// Publish in Firebase console > Firestore Database > Rules (or `firebase deploy --only firestore:rules`).
+//
+// Key protections:
+// - Students cannot approve, unblock or promote themselves. Only admins change account status.
+// - Admins are the accounts listed in the `admins` collection with role "admin". Every admin can
+//   read and manage the shared admin inbox (notifications sent to the main admin ID).
+// - LRNs (studentPrivate) are readable only by the student's own account and admins.
+// - Only approved students can post listings or send buy requests.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(uid()))
+        && get(/databases/$(database)/documents/admins/$(uid())).data.role == 'admin';
+    }
+    function userStatus(id) {
+      return get(/databases/$(database)/documents/users/$(id)).data.status;
+    }
+    function isApproved() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(uid()))
+        && userStatus(uid()) == 'approved';
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---------- Accounts ----------
+    match /admins/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin());
+      allow write: if false; // manage admins in the Firebase console only
+    }
+
+    match /users/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin());
+      allow create: if signedIn() && uid() == id
+        && request.resource.data.status == 'pending'
+        && request.resource.data.role == 'user';
+      allow update: if isAdmin() || (signedIn() && uid() == id && selfUserUpdate());
+      allow delete: if isAdmin();
+
+      function selfUserUpdate() {
+        return
+          // Edit own display name / username (and legacy presence fields)
+          changed().hasOnly(['name', 'username', 'isOnline', 'lastActiveAt'])
+          // Delete own account (recoverable)
+          || (resource.data.status == 'approved'
+              && request.resource.data.status == 'deleted'
+              && request.resource.data.deletedBy == 'self'
+              && changed().hasOnly(['status', 'deletedBy', 'deletedAt']))
+          // Recover an account the student deleted themselves
+          || (resource.data.status == 'deleted'
+              && resource.data.deletedBy == 'self'
+              && request.resource.data.status == 'approved'
+              && changed().hasOnly(['status']));
+      }
+    }
+
+    match /studentPrivate/{id} {
+      allow read: if signedIn() && (uid() == id || isAdmin());
+      allow create: if signedIn() && uid() == id;
+      allow update, delete: if isAdmin();
+    }
+
+    match /publicProfiles/{id} {
+      allow read: if signedIn();
+      // A student may only copy their real account status, never set their own.
+      allow create: if isAdmin()
+        || (signedIn() && uid() == id && request.resource.data.status == userStatus(id));
+      allow update: if isAdmin()
+        || (signedIn() && uid() == id
+            && (!changed().hasAny(['status']) || request.resource.data.status == userStatus(id)));
+      allow delete: if isAdmin();
+    }
+
+    match /wishlists/{id} {
+      allow read, write: if signedIn() && uid() == id;
+      allow read, delete: if isAdmin(); // admin "Reset all data"
+    }
+
+    // ---------- Marketplace ----------
+    match /listings/{id} {
+      allow read: if signedIn()
+        && (resource.data.status == 'approved' || resource.data.sellerUid == uid() || isAdmin());
+      allow create: if isApproved()
+        && request.resource.data.sellerUid == uid()
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || markedSoldByParticipant(id);
+      allow delete: if isAdmin();
+
+      // After both sides confirm a transaction, either side marks the listing sold.
+      function markedSoldByParticipant(listingId) {
+        let tx = get(/databases/$(database)/documents/transactions/$(request.resource.data.completedTransactionId)).data;
+        return signedIn()
+          && changed().hasOnly(['status', 'completedTransactionId'])
+          && request.resource.data.status == 'sold'
+          && tx.status == 'completed'
+          && tx.listingId == listingId
+          && (tx.buyerUid == uid() || tx.sellerUid == uid());
+      }
+    }
+
+    match /transactions/{id} {
+      allow read: if signedIn()
+        && (resource.data.buyerUid == uid() || resource.data.sellerUid == uid() || isAdmin());
+      allow create: if isApproved()
+        && request.resource.data.buyerUid == uid()
+        && request.resource.data.sellerUid != uid()
+        && request.resource.data.status == 'pending';
+      allow update: if isAdmin() || participantUpdate();
+      allow delete: if isAdmin();
+
+      function participantUpdate() {
+        let o = resource.data;
+        let d = request.resource.data;
+        let keys = changed();
+        return signedIn()
+          && (uid() == o.buyerUid || uid() == o.sellerUid)
+          && keys.hasOnly(['status', 'buyerCompleted', 'sellerCompleted', 'updatedAtMs', 'hiddenFor'])
+          // Each side can only confirm for themselves, and only after the seller accepted.
+          && (!keys.hasAny(['buyerCompleted']) || (uid() == o.buyerUid && d.buyerCompleted == true && o.status == 'accepted'))
+          && (!keys.hasAny(['sellerCompleted']) || (uid() == o.sellerUid && d.sellerCompleted == true && o.status == 'accepted'))
+          // Seller accepts/declines; completed only when both sides confirmed.
+          && (!keys.hasAny(['status'])
+              || (o.status == 'pending' && uid() == o.sellerUid && d.status in ['accepted', 'declined'])
+              || (o.status == 'accepted' && d.status == 'completed'
+                  && d.buyerCompleted == true && d.sellerCompleted == true));
+      }
+    }
+
+    // ---------- Notifications ----------
+    match /notifications/{id} {
+      // Every admin reads the shared admin inbox.
+      allow read: if signedIn() && (resource.data.toUid == uid() || isAdmin());
+      allow create: if signedIn() && request.resource.data.fromUid == uid();
+      allow update: if signedIn() && (resource.data.toUid == uid() || isAdmin())
+        && changed().hasOnly(['read']);
+      allow delete: if signedIn() && (resource.data.toUid == uid() || isAdmin());
+    }
+
+    // ---------- Support ----------
+    match /supportTickets/{id} {
+      allow read: if signedIn() && (resource.data.reporterUid == uid() || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.reporterUid == uid()
+        && request.resource.data.status == 'open';
+      allow update, delete: if isAdmin();
+    }
+
+    match /announcements/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /adminActivity/{id} {
+      allow read, create: if isAdmin();
+      allow update: if false;
+      allow delete: if isAdmin(); // admin "Reset all data"
+    }
+  }
+}
